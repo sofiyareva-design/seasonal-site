@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Seasonal Fruits & Vegetables</title>
+  <style>
+    :root{
+      --bg:#f6f8fb; --ink:#0d1b2a; --muted:#54657e; --accent:#087443;
+      --card:rgba(255,255,255,0.72); --border:rgba(13,27,42,0.12);
+      --chip:rgba(255,255,255,0.6); --chip2:rgba(255,255,255,0.9);
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--ink);
+      background: var(--bg);
+      /* subtle b/w line-drawing wallpaper */
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none"><g stroke="%2354657e" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"><path d="M25 35c6-10 18-10 24 0 7 12-5 26-12 26s-17-14-12-26z"/><path d="M33 31c2-6 5-10 7-13"/><path d="M115 30c8-3 20 4 20 14 0 12-14 18-24 12-10-6-8-20 4-26z"/><path d="M120 26c3-4 6-7 9-9"/><path d="M50 110c8-12 28-10 34 6 5 12-6 24-18 24-9 0-20-6-16-20"/><path d="M55 106c3-5 8-9 13-11"/><path d="M118 110c0 0 12 18-2 30-12 10-28-6-22-18 6-12 24-12 24-12z"/><path d="M22 120c10-6 18 2 18 10 0 12-16 16-24 8-6-6-4-14 6-18z"/></g></svg>');
+      background-size: 260px 260px;
+    }
+    header{position:sticky; top:0; backdrop-filter:saturate(140%) blur(8px);
+      background:rgba(255,255,255,0.55); border-bottom:1px solid var(--border); z-index:5}
+    .wrap{max-width:1100px; margin:0 auto; padding:16px 20px}
+    .title{display:flex; gap:12px; align-items:center}
+    .logo{width:56px; height:56px; border-radius:14px; background:rgba(255,255,255,0.8); display:grid; place-items:center; color:var(--ink); border:1px solid var(--border)}
+    h1{font-size:22px; margin:0}
+    .sub{color:var(--muted); font-size:14px}
+
+    .controls{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:12px}
+    .control{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px}
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    select, input[type="text"]{width:100%; background:rgba(255,255,255,0.95); color:var(--ink); border:1px solid var(--border); border-radius:10px; padding:10px}
+    .tag{display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px; background:var(--chip); border:1px solid var(--border); font-size:12px}
+    .tag b{color:var(--accent)}
+
+    main{max-width:1100px; margin:24px auto; padding:0 20px}
+    .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px}
+    .card h3{margin:0 0 8px 0; font-size:16px}
+    .pill{display:inline-block; padding:6px 10px; border-radius:999px; background:var(--chip2); border:1px solid var(--border); margin:4px 6px 0 0; font-size:12px}
+    .section{margin:22px 0 10px; display:flex; align-items:center; justify-content:space-between}
+    .section h2{font-size:18px; margin:0}
+    .empty{opacity:.7; font-size:14px}
+    footer{max-width:1100px; margin:28px auto 60px; padding:0 20px; color:var(--muted); font-size:12px}
+    .hint{margin-top:8px; font-size:12px; color:#b9c6ff}
+    button{cursor:pointer; border:1px solid var(--border); border-radius:10px; background:rgba(8,116,67,0.12);
+      color:var(--ink); font-weight:700; padding:10px 12px}
+    .inline{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    /* recipe menu (popover) */
+    .icon-btn{cursor:pointer; border:none; background:transparent; padding:0; display:grid; place-items:center}
+    .recipe-menu{position:absolute; z-index:50; background:rgba(255,255,255,0.98); border:1px solid var(--border); box-shadow:0 12px 28px rgba(0,0,0,.12); border-radius:12px; min-width:220px; overflow:hidden}
+    .recipe-menu a{display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--ink); padding:10px 12px; font-size:14px}
+    .recipe-menu a:hover{background:rgba(13,27,42,0.06)}
+    .recipe-menu .hd{font-weight:700; padding:10px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--border); background:rgba(0,0,0,0.02)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <div class="logo" aria-label="Logo" title="Seasonal">
+          <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Strawberry line art -->
+            <g stroke="#0d1b2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 20c2-4 6-8 14-8 8 0 12 4 14 8"/>
+              <path d="M22 22c-6 2-10 8-10 14 0 10 10 18 18 18s18-8 18-18c0-6-4-12-10-14"/>
+              <path d="M24 14c2 2 4 4 8 4 4 0 6-2 8-4"/>
+              <circle cx="26" cy="32" r="1"/><circle cx="32" cy="36" r="1"/><circle cx="38" cy="30" r="1"/>
+            </g>
+            <!-- Carrot line art -->
+            <g stroke="#0d1b2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(34,6)">
+              <path d="M2 8c6-6 8-6 12 0"/>
+              <path d="M8 8c-3 6-6 12-10 22-2 6 2 8 6 4 8-8 10-12 12-18"/>
+              <path d="M0 6c4-2 8-2 12 0"/>
+            </g>
+          </svg>
+        </div>
+        <div>
+          <h1>Seasonal Fruits & Veg</h1>
+          <div class="sub">Automatically shows what's in season for your month & region. You can also pick manually.</div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="control">
+          <label for="month">Month</label>
+          <select id="month"></select>
+          <div class="hint" id="monthHint"></div>
+        </div>
+        <div class="control">
+          <label for="region">Region</label>
+          <select id="region"></select>
+          <div class="hint">Detected from your location/timezone. You can change it.</div>
+        </div>
+        <div class="control">
+          <label>Detection</label>
+          <div class="inline">
+            <span class="tag" id="locTag">📍 <b>Detecting…</b></span>
+            <button id="detectBtn">Use my location</button>
+          </div>
+          <div class="hint">Location is used only in your browser to estimate hemisphere. Nothing is sent anywhere.</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="section">
+      <h2>Vegetables</h2>
+      <div class="sub" id="vegCount"></div>
+    </div>
+    <div class="grid" id="vegGrid"></div>
+
+    <div class="section" style="margin-top:28px">
+      <h2>Fruits</h2>
+      <div class="sub" id="fruitCount"></div>
+    </div>
+    <div class="grid" id="fruitGrid"></div>
+
+    <p class="hint" style="margin-top:18px">Tip: click the Region box to switch between countries or generic hemispheres. Data is built-in so it works offline.</p>
+  </main>
+
+  <footer>
+    Built with plain HTML, CSS, and JavaScript. Edit the dataset inside <code>DATASET</code> below to customize for your country.
+  </footer>
+
+  <script>
+    // --- Simple seasonal dataset ---
+    // Structure: DATASET[regionKey][monthIndex] where monthIndex 0=January ... 11=December
+    // Regions provided: UK, USA, AU (Australia), IN (India / Tropics), Generic-Northern, Generic-Southern, Tropics
+    const DATASET = {
+      "UK": mkNorthern({
+        0:{veg:["Beetroot","Brussels sprouts","Cabbage","Carrot","Celeriac","Kale","Leek","Parsnip","Swede","Turnip"],
+            fruit:["Apple (stored)","Pear (stored)","Rhubarb (forced)"]},
+        1:{veg:["Beetroot","Cabbage","Carrot","Kale","Leek","Parsnip","Purple sprouting broccoli","Swede"],
+            fruit:["Apple (stored)","Pear (stored)","Rhubarb (forced)"]},
+        2:{veg:["Cabbage","Cauliflower","Kale","Leek","Parsnip","Purple sprouting broccoli","Spinach"],
+            fruit:["Rhubarb"]},
+        3:{veg:["Asparagus","Spring greens","Radish","New potatoes","Spinach","Wild garlic"],
+            fruit:["Rhubarb","Strawberries (early)"]},
+        4:{veg:["Asparagus","Broad beans","Lettuce","New potatoes","Peas","Spring onions"],
+            fruit:["Gooseberries","Rhubarb","Strawberries"]},
+        5:{veg:["Asparagus","Aubergine","Beetroot","Broccoli","Courgette","Cucumber","Lettuce","Peas","Runner beans","Tomato","New potatoes"],
+            fruit:["Apricot","Cherry","Gooseberries","Raspberry","Strawberries"]},
+        6:{veg:["Aubergine","Broad beans","Broccoli","Carrot","Cauliflower","Courgette","Cucumber","French beans","Lettuce","New potatoes","Peas","Tomato"],
+            fruit:["Blackcurrant","Blueberry","Cherry","Gooseberries","Raspberry","Strawberries"]},
+        7:{veg:["Aubergine","Beetroot","Broad beans","Broccoli","Carrot","Cauliflower","Courgette","Cucumber","French beans","Lettuce","Peas","Pepper","Sweetcorn","Tomato"],
+            fruit:["Blackberry","Blueberry","Raspberry","Strawberries","Plum","Peach","Melon"]},
+        8:{veg:["Aubergine","Beetroot","Broccoli","Carrot","Cauliflower","Courgette","Cucumber","French beans","Kale","Pepper","Pumpkin","Sweetcorn","Tomato"],
+            fruit:["Apple","Blackberry","Damson","Fig","Grape","Pear","Plum"]},
+        9:{veg:["Beetroot","Broccoli","Brussels sprouts (early)","Cabbage","Carrot","Cauliflower","Kale","Leek","Parsnip","Pumpkin","Swede","Turnip"],
+            fruit:["Apple","Blackberry","Cranberry","Pear","Plum","Quince"]},
+        10:{veg:["Beetroot","Brussels sprouts","Cabbage","Carrot","Cauliflower","Celeriac","Kale","Leek","Parsnip","Swede","Turnip"],
+            fruit:["Apple","Pear","Quince","Cranberry"]},
+        11:{veg:["Beetroot","Brussels sprouts","Cabbage","Carrot","Celeriac","Jerusalem artichoke","Kale","Leek","Parsnip","Swede"],
+            fruit:["Apple (stored)","Pear (stored)","Cranberry"]}
+      }),
+
+      "USA": mkNorthern(),
+      "Generic-Northern": mkNorthern(),
+
+      "AU": mkSouthern(),
+      "Generic-Southern": mkSouthern(),
+
+      "IN": mkTropics(),
+      "Tropics": mkTropics()
+    };
+
+    // Helper factories provide concise generic lists for hemispheres
+    function mkNorthern(overrides={}){
+      const base = {
+        0:{veg:["Cabbage","Carrot","Kale","Leek","Parsnip","Squash","Turnip"], fruit:["Apple (stored)","Pear (stored)"]},
+        1:{veg:["Beetroot","Cabbage","Leek","Parsnip","Swede"], fruit:["Rhubarb (forced)"]},
+        2:{veg:["Cabbage","Cauliflower","Kale","Spinach"], fruit:["Rhubarb"]},
+        3:{veg:["Asparagus","Radish","Spring greens","Spinach"], fruit:["Rhubarb","Strawberry (early)"]},
+        4:{veg:["Asparagus","Lettuce","New potatoes","Peas"], fruit:["Strawberry","Gooseberry"]},
+        5:{veg:["Courgette","Cucumber","Peas","Tomato","Green beans"], fruit:["Cherry","Apricot","Strawberry","Raspberry"]},
+        6:{veg:["Carrot","Cauliflower","Cucumber","Peas","Tomato","Green beans"], fruit:["Blueberry","Raspberry","Strawberry","Peach"]},
+        7:{veg:["Aubergine","Courgette","Cucumber","Pepper","Sweetcorn","Tomato"], fruit:["Blackberry","Plum","Melon","Peach"]},
+        8:{veg:["Beetroot","Broccoli","Carrot","Kale","Pumpkin","Sweetcorn","Tomato"], fruit:["Apple","Blackberry","Grape","Pear","Plum"]},
+        9:{veg:["Beetroot","Broccoli","Brussels sprouts","Cabbage","Leek","Parsnip","Pumpkin"], fruit:["Apple","Pear","Quince","Cranberry"]},
+        10:{veg:["Beetroot","Brussels sprouts","Cabbage","Carrot","Kale","Leek","Parsnip"], fruit:["Apple (stored)","Pear (stored)"]},
+        11:{veg:["Beetroot","Brussels sprouts","Cabbage","Carrot","Celeriac","Kale","Parsnip","Swede"], fruit:["Citrus (imported)"]}
+      };
+      return Object.assign(base, overrides);
+    }
+
+    function mkSouthern(){
+      return {
+        0:{veg:["Aubergine","Cucumber","Pepper","Sweetcorn","Tomato"], fruit:["Apricot","Berry mix","Peach","Plum","Watermelon"]},
+        1:{veg:["Cucumber","Pepper","Sweetcorn","Tomato","Courgette"], fruit:["Fig","Grape","Melon","Peach","Plum"]},
+        2:{veg:["Broccoli","Carrot","Cauliflower","Kale","Spinach"], fruit:["Apple","Pear","Grape"]},
+        3:{veg:["Broccoli","Cabbage","Cauliflower","Leek","Spinach"], fruit:["Apple","Pear","Citrus (early)"]},
+        4:{veg:["Broccoli","Cabbage","Cauliflower","Leek","Pumpkin"], fruit:["Citrus","Kiwi"]},
+        5:{veg:["Cabbage","Leek","Parsnip","Pumpkin"], fruit:["Citrus","Kiwi","Persimmon"]},
+        6:{veg:["Asparagus","Broad beans","Peas","New potatoes"], fruit:["Strawberry","Loquat"]},
+        7:{veg:["Asparagus","Beans","Lettuce","Peas","Spring onions"], fruit:["Strawberry","Cherry"]},
+        8:{veg:["Aubergine","Courgette","Cucumber","Tomato"], fruit:["Apricot","Berry mix","Peach"]},
+        9:{veg:["Aubergine","Cucumber","Pepper","Sweetcorn","Tomato"], fruit:["Fig","Grape","Melon","Plum"]},
+        10:{veg:["Broccoli","Carrot","Cauliflower","Kale"], fruit:["Apple","Pear","Grape"]},
+        11:{veg:["Broccoli","Cabbage","Cauliflower","Leek"], fruit:["Apple","Pear","Citrus (early)"]}
+      };
+    }
+
+    function mkTropics(){
+      return {
+        0:{veg:["Amaranth greens","Okra","Pumpkin"], fruit:["Banana","Guava","Papaya"]},
+        1:{veg:["Bottle gourd","Okra","Spinach"], fruit:["Banana","Guava","Papaya"]},
+        2:{veg:["Cabbage","Cauliflower","Peas"], fruit:["Banana","Citrus","Strawberry (hill regions)"]},
+        3:{veg:["Cucumber","Okra","Snake gourd"], fruit:["Mango (early)","Banana","Jackfruit"]},
+        4:{veg:["Cucumber","Pumpkin","Tomato"], fruit:["Mango","Litchi","Pineapple"]},
+        5:{veg:["Bitter gourd","Cucumber","Snake gourd"], fruit:["Mango","Lychee","Pineapple","Watermelon"]},
+        6:{veg:["Amaranth greens","Okra","Winged bean"], fruit:["Banana","Mango (late)","Rambutan"]},
+        7:{veg:["Okra","Pumpkin","Yardlong bean"], fruit:["Banana","Guava","Mangosteen"]},
+        8:{veg:["Bottle gourd","Okra","Taro leaves"], fruit:["Banana","Dragon fruit","Guava"]},
+        9:{veg:["Amaranth greens","Okra","Pumpkin"], fruit:["Banana","Guava","Papaya"]},
+        10:{veg:["Bottle gourd","Brinjal","Spinach"], fruit:["Banana","Citrus","Papaya"]},
+        11:{veg:["Cabbage","Cauliflower","Peas"], fruit:["Banana","Citrus","Strawberry (hill regions)"]}
+      }
+    }
+
+    // --- UI / logic ---
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const regionOptions = [
+      {key:"UK", label:"United Kingdom"},
+      {key:"USA", label:"United States (generic)"},
+      {key:"AU", label:"Australia"},
+      {key:"IN", label:"India / Tropics"},
+      {key:"Generic-Northern", label:"Generic Northern Hemisphere"},
+      {key:"Generic-Southern", label:"Generic Southern Hemisphere"},
+      {key:"Tropics", label:"Generic Tropics"}
+    ];
+
+    const monthSel = document.getElementById('month');
+    const regionSel = document.getElementById('region');
+    const vegGrid = document.getElementById('vegGrid');
+    const fruitGrid = document.getElementById('fruitGrid');
+    const vegCount = document.getElementById('vegCount');
+    const fruitCount = document.getElementById('fruitCount');
+    const locTag = document.getElementById('locTag');
+    const detectBtn = document.getElementById('detectBtn');
+    const monthHint = document.getElementById('monthHint');
+
+    // Populate selectors
+    function initSelectors(){
+      monthSel.innerHTML = monthNames.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+      regionSel.innerHTML = regionOptions.map(o=>`<option value="${o.key}">${o.label}</option>`).join('');
+      const now = new Date();
+      monthSel.value = now.getMonth();
+      monthHint.textContent = `Detected: ${monthNames[now.getMonth()]} (${now.toDateString()})`;
+
+      const guessed = guessRegion();
+      regionSel.value = guessed;
+      updateLocTag(guessed);
+      render();
+    }
+
+    function updateLocTag(regionKey, fromGeo){
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown TZ';
+      let label = `🌍 ${tz} → ${regionOptions.find(r=>r.key===regionKey)?.label || regionKey}`;
+      if(fromGeo) label = `📍 GPS → ${regionOptions.find(r=>r.key===regionKey)?.label || regionKey}`;
+      locTag.innerHTML = label;
+    }
+
+    function guessRegion(){
+      // Try time zone first
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+      if(tz.includes('london') || tz.includes('europe/london')) return 'UK';
+      if(tz.startsWith('america/')) return 'USA';
+      if(tz.startsWith('australia/') || tz.includes('sydney') || tz.includes('melbourne')) return 'AU';
+      if(tz.includes('asia/kolkata') || tz.includes('asia/calcutta')) return 'IN';
+      // Fallback by hemisphere guess from locale (very rough – default to Northern)
+      return 'Generic-Northern';
+    }
+
+    function render(){
+      const m = parseInt(monthSel.value,10);
+      const r = regionSel.value;
+      const data = DATASET[r] && DATASET[r][m] ? DATASET[r][m] : {veg:[], fruit:[]};
+      renderList(vegGrid, data.veg);
+      renderList(fruitGrid, data.fruit);
+      vegCount.textContent = data.veg.length ? `${data.veg.length} in season` : 'No entries (edit dataset)';
+      fruitCount.textContent = data.fruit.length ? `${data.fruit.length} in season` : 'No entries (edit dataset)';
+    }
+
+    function renderList(container, items){
+      container.innerHTML = '';
+      if(!items || !items.length){
+        const div = document.createElement('div');
+        div.className = 'card empty';
+        div.textContent = 'No items for this month/region. You can add more in the DATASET.';
+        container.appendChild(div);
+        return;
+      }
+      items.sort((a,b)=>a.localeCompare(b));
+      for(const item of items){
+        const card = document.createElement('div');
+        card.className = 'card';
+        const icon = iconFor(item);
+        card.innerHTML = `<div style="display:flex; gap:12px; align-items:center">
+            <button class="icon-btn" aria-label="Show dishes" title="Show dishes" data-name="${item}" style="width:42px;height:42px">${icon}</button>
+            <div style="flex:1">
+              <h3 style=\"margin:0 0 6px 0\">${item}</h3>
+              <div class=\"pill\">In season</div>
+            </div>
+          </div>`;
+        container.appendChild(card);
+        const btn = card.querySelector('.icon-btn');
+        btn.addEventListener('click', (e)=>openRecipeMenu(btn, item));
+      }
+    }
+
+    monthSel.addEventListener('change', render);
+    regionSel.addEventListener('change', ()=>{ updateLocTag(regionSel.value); render(); });
+
+    // Ask for coarse geolocation to pick hemisphere more accurately
+    detectBtn.addEventListener('click', ()=>{
+      if(!('geolocation' in navigator)){
+        alert('Geolocation not supported by your browser.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos=>{
+        const {latitude:lat, longitude:lon} = pos.coords;
+        // Determine broad band
+        let region = regionSel.value; // start with current
+        if(lat > 23.5){ // Northern Hemisphere
+          region = (region==='AU'||region==='Generic-Southern') ? 'Generic-Northern' : region; // avoid switching if they chose a country
+          if(region==='IN' && lat>30) region = 'Generic-Northern';
+        } else if(lat < -23.5){ // Southern Hemisphere
+          region = (region==='UK'||region==='USA'||region==='Generic-Northern') ? 'Generic-Southern' : region;
+        } else {
+          region = 'Tropics';
+        }
+        regionSel.value = region;
+        updateLocTag(region, true);
+        render();
+      }, err=>{
+        alert('Could not get location permission. You can still choose your region manually.');
+      }, {enableHighAccuracy:false, maximumAge:3600000, timeout:8000});
+    });
+
+    // Create one floating menu element we can reuse
+    let recipeMenuEl = document.createElement('div');
+    recipeMenuEl.className = 'recipe-menu';
+    recipeMenuEl.style.display = 'none';
+    document.body.appendChild(recipeMenuEl);
+
+    function closeRecipeMenu(){
+      recipeMenuEl.style.display = 'none';
+      recipeMenuEl.innerHTML = '';
+    }
+
+    function openRecipeMenu(anchorEl, itemName){
+      const links = recipeLinksFor(itemName);
+      recipeMenuEl.innerHTML = `<div class="hd">Dishes with ${itemName}</div>` +
+        links.map(l=>`<a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label}</a>`).join('');
+
+      // position near the icon
+      const r = anchorEl.getBoundingClientRect();
+      const top = r.bottom + window.scrollY + 8;
+      const left = r.left + window.scrollX;
+      recipeMenuEl.style.top = top + 'px';
+      recipeMenuEl.style.left = left + 'px';
+      recipeMenuEl.style.display = 'block';
+    }
+
+    // Close on outside click / escape
+    document.addEventListener('click', (e)=>{
+      if(!recipeMenuEl.contains(e.target) && !e.target.closest('.icon-btn')) closeRecipeMenu();
+    });
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeRecipeMenu(); });
+
+    function recipeLinksFor(name){
+      const q = encodeURIComponent(name.replace(/\(.*?\)/g,'').trim());
+      return [
+        {label:'BBC Good Food – Top Results', url:`https://www.bbcgoodfood.com/search?q=${q}`},
+        {label:'BBC Food – Recipes', url:`https://www.bbc.co.uk/food/search?q=${q}`},
+        {label:'Allrecipes – Ideas', url:`https://www.allrecipes.com/search?q=${q}`},
+        {label:'Serious Eats – Guides', url:`https://www.seriouseats.com/search?q=${q}`}
+      ];
+    }
+
+    initSelectors();
+
+    // --- Simple B/W icon library (SVG) ---
+    function iconFor(name){
+      const n = name.toLowerCase();
+      const stroke = '#0d1b2a';
+      const sw = 1.8;
+      const svg = (paths, vb='0 0 48 48')=>`<svg viewBox="${vb}" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
+      const p = (d)=>`<path d="${d}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const c = (cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" stroke="${stroke}" stroke-width="${sw}" fill="none"/>`;
+
+      if(n.includes('strawberry')) return svg(
+        p('M14 10c2-4 6-6 10-6s8 2 10 6')+
+        p('M12 16c-6 2-8 8-6 14 2 8 10 14 18 14s16-6 18-14c2-6 0-12-6-14')+
+        c(20,24,1)+c(24,28,1)+c(28,22,1)
+      );
+      if(n.includes('carrot')||n.includes('parsnip')) return svg(
+        p('M10 12c8-6 12-6 20 0')+
+        p('M20 12c-4 8-8 16-12 28-2 6 4 8 8 4 10-10 12-14 14-22')+
+        p('M8 10c6-2 12-2 18 0')
+      );
+      if(n.includes('apple')) return svg(
+        p('M16 14c2-6 6-6 10-4')+p('M28 14c4-4 8-2 10 2')+
+        p('M12 22c0-6 8-10 12-10s12 4 12 10-6 18-12 18-12-12-12-18z')
+      );
+      if(n.includes('pear')) return svg(
+        p('M24 10c-4 8-10 8-10 16 0 8 6 14 10 14s10-6 10-14c0-8-6-8-10-16z')
+      );
+      if(n.includes('banana')) return svg(
+        p('M8 28c8 10 22 12 32 0')+p('M10 26c2 6 10 10 18 8')
+      );
+      if(n.includes('grape')) return svg(
+        c(18,18,4)+c(26,18,4)+c(22,24,4)+c(18,30,4)+c(26,30,4)+p('M22 10c4-4 6-6 10-8')
+      );
+      if(n.includes('berry')||n.includes('blueberry')||n.includes('blackberry')||n.includes('raspberry')) return svg(
+        c(18,18,4)+c(24,18,4)+c(21,24,4)+c(18,30,4)+c(24,30,4)
+      );
+      if(n.includes('cherry')) return svg(
+        c(18,30,6)+c(30,30,6)+p('M24 10c-2 10-6 16-12 20')+p('M24 10c6 8 10 12 16 14')
+      );
+      if(n.includes('lemon')||n.includes('citrus')||n.includes('orange')) return svg(
+        p('M12 24c0-8 8-12 16-12 8 0 12 8 12 12s-4 12-12 12-16-4-16-12z')+p('M20 18l16 12')
+      );
+      if(n.includes('peach')||n.includes('plum')||n.includes('apricot')) return svg(
+        p('M16 18c0-6 6-8 8-8s8 2 8 8')+p('M12 26c0 8 8 14 12 14s12-6 12-14-8-14-12-14-12 6-12 14z')
+      );
+      if(n.includes('tomato')) return svg(
+        p('M12 24c0-8 8-12 12-12s12 4 12 12-8 18-12 18-12-10-12-18z')+p('M24 12c0-6 6-8 10-4')
+      );
+      if(n.includes('cucumber')) return svg(
+        p('M12 26c0-8 10-14 18-10 8 4 8 14 0 18-8 4-18-2-18-8z')
+      );
+      if(n.includes('aubergine')||n.includes('eggplant')) return svg(
+        p('M14 30c6 10 18 8 22 2 6-8 0-16-8-14-8 2-6 8-14 12z')
+      );
+      if(n.includes('pepper')) return svg(
+        p('M18 18c2-6 14-6 16 0')+p('M12 26c0-10 6-12 20-12s8 10 8 16-6 16-16 16-12-10-12-20z')
+      );
+      if(n.includes('broccoli')) return svg(
+        p('M12 18c0-6 6-10 12-10s12 4 12 10')+p('M20 28v14')+p('M28 28v14')+p('M16 24h20')
+      );
+      if(n.includes('cauliflower')) return svg(
+        p('M14 22c0-6 6-10 12-10s12 4 12 10')+p('M16 28h20')+p('M20 28v12')
+      );
+      if(n.includes('cabbage')||n.includes('lettuce')||n.includes('kale')||n.includes('greens')) return svg(
+        p('M12 28c0-10 8-18 16-18s16 8 16 18-8 18-16 18-16-8-16-18z')+p('M20 18c6 4 12 6 20 6')
+      );
+      if(n.includes('leek')) return svg(
+        p('M20 12l8 12')+p('M12 28h20')+p('M20 28v14')
+      );
+      if(n.includes('asparagus')) return svg(
+        p('M18 12l6 30')+p('M24 12l6 30')+p('M30 12l6 30')
+      );
+      if(n.includes('beet')) return svg(
+        p('M12 22c0-6 6-10 12-10s12 4 12 10-6 18-12 18-12-12-12-18z')+p('M24 12c0-4 4-6 8-6')
+      );
+      if(n.includes('pumpkin')||n.includes('squash')) return svg(
+        p('M12 26c0-8 8-12 12-12s12 4 12 12-8 18-12 18-12-10-12-18z')+p('M24 12c0-4 4-6 8-6')+p('M24 14v30')
+      );
+      if(n.includes('potato')||n.includes('new potatoes')) return svg(
+        p('M14 28c0-8 8-12 14-12s10 6 10 12-6 14-12 14-12-6-12-14z')
+      );
+      if(n.includes('pea')) return svg(
+        p('M12 26c12-10 22-8 24 4')+c(26,26,1)+c(30,28,1)+c(34,30,1)
+      );
+      // default leaf
+      return svg( p('M12 32c10-18 18-22 24-16 6 6-2 14-12 18-6 2-10 0-12-2') );
+    }
+  </script>
+</body>
+</html>
